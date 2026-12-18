@@ -1,5 +1,14 @@
 # dotViewer
 
+> **This is a research fork.** The Homebrew command, release link, and App Store
+> text below install **upstream** dotViewer, not this fork. This fork publishes
+> no binaries.
+>
+> The fork keeps upstream source untouched on `main` except for documentation.
+> It carries two isolated bug fixes and an experimental view-based Quick Look
+> extension for Markdown. See [FORK.md](FORK.md) for the branch map, verified
+> behaviour, local build/install notes, and rollback.
+
 Best-in-class Quick Look previewer for developers on macOS.
 
 `dotViewer` turns Finder Quick Look into a full code-and-config viewer: syntax-highlighted previews, structured CSV/TSV tables, rendered manpages, markdown raw/rendered modes, quality thumbnails, and highly configurable copy behavior.
