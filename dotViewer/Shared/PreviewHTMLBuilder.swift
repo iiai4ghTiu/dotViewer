@@ -1616,9 +1616,13 @@ public enum PreviewHTMLBuilder {
         const toast = document.getElementById('toast');
         let toastTimer = null;
         let currentMode = '\(defaultMode == "rendered" ? "rendered" : "raw")';
-        let tocToggle = null;
-        let tocPanel = null;
-        let tocResizeHandle = null;
+        // Resolved here rather than in initTOCControls: the script runs at the end of <body>, so
+        // the DOM is already there, and setMode() — called by the first safeInit below — reads
+        // these to decide whether the sidebar starts open. Leaving them null until initTOCControls
+        // ran made "TOC default open" a button that claimed to be active over a hidden panel.
+        const tocToggle = document.getElementById('toc-toggle');
+        const tocPanel = document.getElementById('toc-panel');
+        const tocResizeHandle = document.getElementById('toc-resize-handle');
 
         function showToast(message, html, variant) {
           if (!toast) return;
@@ -1750,10 +1754,6 @@ public enum PreviewHTMLBuilder {
         }
 
         function initTOCControls() {
-          tocToggle = document.getElementById('toc-toggle');
-          tocPanel = document.getElementById('toc-panel');
-          tocResizeHandle = document.getElementById('toc-resize-handle');
-
           if (!(tocToggle && tocPanel)) return;
 
           tocToggle.addEventListener('click', function() {
