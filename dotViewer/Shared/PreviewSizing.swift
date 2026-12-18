@@ -97,4 +97,38 @@ public enum PreviewSizing {
 
     private static func clampW(_ v: Int) -> Int { max(420, min(1600, v)) }
     private static func clampH(_ v: Int) -> Int { max(220, min(1400, v)) }
+
+    /// The window size for one preview, using the user's saved sizing mode.
+    ///
+    /// Quick Look has two front-ends — the data-based reply and the view-based controller — and
+    /// they must agree, or a Markdown preview would open at a different size than it used to.
+    /// The "remember" mode writes the size back, so this is deliberately the only place that
+    /// reads those settings.
+    public static func contentSize(
+        lineCount: Int,
+        fontSize: Double,
+        showHeader: Bool,
+        settings: SharedSettings = .shared
+    ) -> CGSize {
+        let mode = settings.previewWindowSizeMode
+        let size = initialContentSize(
+            lineCount: lineCount,
+            fontSize: fontSize,
+            showHeader: showHeader,
+            windowSizeMode: mode,
+            fixedWidth: settings.previewWindowFixedWidth,
+            fixedHeight: settings.previewWindowFixedHeight,
+            lastWidth: settings.previewWindowLastWidth,
+            lastHeight: settings.previewWindowLastHeight,
+            aspectRatioKey: settings.previewWindowAspectRatio,
+            aspectBaseWidth: settings.previewWindowAspectBaseWidth
+        )
+
+        if mode == "remember" {
+            settings.previewWindowLastWidth = Int(size.width)
+            settings.previewWindowLastHeight = Int(size.height)
+        }
+
+        return size
+    }
 }
