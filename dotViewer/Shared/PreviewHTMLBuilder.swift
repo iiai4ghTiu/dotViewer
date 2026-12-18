@@ -384,6 +384,7 @@ public enum PreviewHTMLBuilder {
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 8px;
           padding: 8px 12px;
           background: var(--header);
           border-bottom: 1px solid rgba(0,0,0,0.08);
@@ -392,10 +393,20 @@ public enum PreviewHTMLBuilder {
           z-index: 2;
         }
 
+        .header-left {
+          min-width: 0;
+        }
+
         .header-right {
           display: inline-flex;
           align-items: center;
           gap: 6px;
+          /* Markdown adds a RAW/RENDERED toggle and a TOC button to the same row. At the
+             narrow widths Quick Look likes, the row used to run past the viewport and put the
+             copy button out of reach; wrapping keeps every control clickable. */
+          flex-wrap: wrap;
+          justify-content: flex-end;
+          min-width: 0;
         }
 
         .badge {
