@@ -8,7 +8,11 @@
 	<array>
 		<string>group.stianlars1.dotViewer.shared</string>
 	</array>
+	<key>com.apple.security.cs.jit</key>
+	<true/>
 	<key>com.apple.security.files.user-selected.read-only</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
 	<true/>
 </dict>
 </plist>

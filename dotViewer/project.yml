@@ -4837,6 +4837,8 @@ targets:
       - target: Shared
       - target: QuickLookExtension
         embed: true
+      - target: QuickLookDataExtension
+        embed: true
       - target: QuickLookThumbnailExtension
         embed: true
       # The ⌥Space panel highlights through the same XPC service the Quick Look extension uses.
@@ -4858,8 +4860,62 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PreviewViewController
+          NSExtensionAttributes:
+            QLSupportedContentTypes:
+              # Quick Look turns JavaScript off by name for exactly these two types in its
+              # data-based WebView (`com.apple.qldisplay.Web2`), which is what killed every header
+              # control on a Markdown preview. They are served by this view-based extension, whose
+              # own WKWebView keeps scripting on. Every other type stays in QuickLookDataExtension
+              # so that non-text files keep the system fallback a view controller cannot offer.
+              - net.daringfireball.markdown
+              - net.ia.markdown
+    entitlements:
+      path: QuickLookExtension/QuickLookPreview.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.application-groups:
+          - group.stianlars1.dotViewer.shared
+        # WKWebView runs its page in a separate WebContent process that talks to WebKit over
+        # Mach services. Without network.client that handshake is denied and the process dies
+        # on the first load (blank preview); cs.jit lets it JIT the page's JavaScript.
+        # Both were verified in a standalone view-based appex spike on macOS 27.3.
+        com.apple.security.network.client: true
+        com.apple.security.cs.jit: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.stianlars1.dotViewer.QuickLookPreview
+        DEAD_CODE_STRIPPING: YES
+    dependencies:
+      - target: Shared
+      - target: HighlightXPC
+        embed: true
+      - framework: QuickLookUI.framework
+
+  QuickLookDataExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - QuickLookDataExtension
+    # Quick Look routes by content type across every preview extension in a host app. Both of
+    # these are separate appexes under one app, so their identifiers have to be prefixed by the
+    # host's (com.stianlars1.dotViewer) — otherwise PlugInKit registers them but Quick Look never
+    # launches them, with no error anywhere. Verified on macOS 27.3: an unprefixed pair registers
+    # and is elected, and no preview extension is ever invoked.
+    info:
+      path: QuickLookDataExtension/Info.plist
+      properties:
+        CFBundleDisplayName: dotViewer Preview (Data)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PreviewProvider
           NSExtensionAttributes:
+            # Data-based: HTML through QLPreviewReply(.html), and QLPreviewReply(fileURL:) for
+            # everything PreviewContentBuilder declines (video, binary, unknown). Markdown is
+            # deliberately absent — see QuickLookExtension above.
             QLIsDataBasedPreview: true
             QLSupportedContentTypes:
               - public.gd # Godot declares .gd with this exact UTI
@@ -4867,6 +4923,9 @@ targets:
               - public.ada-source
               - public.alembic
               - public.assembly-source
+              # `.ts` resolves to this system UTI, not to com.microsoft.typescript, so the
+              # detector needs the type here to tell a TypeScript file from an MPEG transport
+              # stream. Without it TypeScript previews stop being routed to dotViewer at all.
               - public.avchd-mpeg-2-transport-stream
               - public.bash-script
               - public.c-header
@@ -5626,15 +5685,13 @@ targets:
               - org.tug
               - org.tug.tex
               # Vendor UTIs (net.*)
-              - net.daringfireball.markdown
-              - net.ia.markdown
               # Vendor UTIs (dev.*)
               - dev.svelte
               # Other vendor UTIs
               - cz.wz.zuggy.subrip
 
     entitlements:
-      path: QuickLookExtension/QuickLookPreview.entitlements
+      path: QuickLookDataExtension/QuickLookPreview.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.files.user-selected.read-only: true
@@ -5642,7 +5699,7 @@ targets:
           - group.stianlars1.dotViewer.shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.stianlars1.dotViewer.QuickLookPreview
+        PRODUCT_BUNDLE_IDENTIFIER: com.stianlars1.dotViewer.QuickLookDataPreview
         DEAD_CODE_STRIPPING: YES
     dependencies:
       - target: Shared

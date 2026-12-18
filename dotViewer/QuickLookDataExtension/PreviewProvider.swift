@@ -5,9 +5,21 @@ import CoreGraphics
 import OSLog
 import Shared
 
-/// Quick Look front-end. The rendering pipeline itself lives in `PreviewContentBuilder` so that the
-/// host app's ⌥Space panel draws from exactly the same code; everything here is about turning that
-/// result into a `QLPreviewReply` and sizing the Quick Look window.
+/// Quick Look front-end for every file type dotViewer draws except Markdown.
+///
+/// The rendering pipeline itself lives in `PreviewContentBuilder` so that the host app's ⌥Space
+/// panel draws from exactly the same code; everything here is about turning that result into a
+/// `QLPreviewReply` and sizing the Quick Look window.
+///
+/// Markdown is not claimed here on purpose. Quick Look's data-based WebView
+/// (`com.apple.qldisplay.Web2`) turns JavaScript off for `net.daringfireball.markdown` and
+/// `net.ia.markdown` by name, which kills every header control on a Markdown page. Those two
+/// types are served by the view-based `QuickLookExtension` instead; see
+/// `QuickLookExtension/PreviewViewController.swift`.
+///
+/// Everything else stays on this path, so behaviour is unchanged: non-text files still get
+/// `QLPreviewReply(fileURL:)` and are rendered by the system, which a view-based controller
+/// cannot do once Quick Look has selected it.
 final class PreviewProvider: QLPreviewProvider, QLPreviewingController {
     private static let logger = Logger(subsystem: "com.stianlars1.dotViewer", category: "QuickLookPreview")
 
@@ -146,29 +158,11 @@ private extension PreviewProvider {
 
 // MARK: - Window sizing
 
-private extension PreviewProvider {
+extension PreviewProvider {
+    /// Both Quick Look front-ends size through `PreviewSizing.contentSize` so that a Markdown
+    /// preview keeps opening at the same size it did before it moved to the view-based extension.
     static func computeContentSize(lineCount: Int, fontSize: Double, showHeader: Bool) -> CGSize {
-        let settings = SharedSettings.shared
-        let mode = settings.previewWindowSizeMode
-        let size = PreviewSizing.initialContentSize(
-            lineCount: lineCount,
-            fontSize: fontSize,
-            showHeader: showHeader,
-            windowSizeMode: mode,
-            fixedWidth: settings.previewWindowFixedWidth,
-            fixedHeight: settings.previewWindowFixedHeight,
-            lastWidth: settings.previewWindowLastWidth,
-            lastHeight: settings.previewWindowLastHeight,
-            aspectRatioKey: settings.previewWindowAspectRatio,
-            aspectBaseWidth: settings.previewWindowAspectBaseWidth
-        )
-
-        if mode == "remember" {
-            settings.previewWindowLastWidth = Int(size.width)
-            settings.previewWindowLastHeight = Int(size.height)
-        }
-
-        return size
+        PreviewSizing.contentSize(lineCount: lineCount, fontSize: fontSize, showHeader: showHeader)
     }
 }
 

@@ -13,16 +13,23 @@ public struct PreviewRender: Sendable {
 
 public enum PreviewOutcome: Sendable {
     case rendered(PreviewRender)
-    /// Not ours to draw — a video, an image, anything binary. Quick Look hands the file back to the
-    /// system renderer; the ⌥Space panel declines to open and lets Finder's own preview take it.
+    /// Not ours to draw — a video, an image, anything binary. The ⌥Space panel declines to open and
+    /// lets Finder's own preview take it.
+    ///
+    /// Quick Look turns this into `QLPreviewReply(fileURL:)`, which hands the file to the system
+    /// renderer. That only works from the data-based extension; a view-based controller cannot
+    /// decline once Quick Look has selected it. That is why the two front-ends are separate
+    /// extensions and only the two Markdown UTIs — which always render — are claimed by the
+    /// view-based one. See `QuickLookDataExtension/PreviewProvider.swift`.
     case systemFallback
 }
 
 /// The single rendering pipeline: file URL in, HTML out.
 ///
-/// Both front-ends call this — `PreviewProvider` (Quick Look) and `PreviewPanelController`
-/// (the host app's ⌥Space panel). Keeping one path is what stops the two from drifting as settings
-/// keys and cache fields are added; the front-ends differ only in how they present the result.
+/// All three front-ends call this — `PreviewViewController` (Markdown in Quick Look),
+/// `PreviewProvider` (everything else in Quick Look) and `PreviewPanelController` (the host app's
+/// ⌥Space panel). Keeping one path is what stops them from drifting as settings keys and cache
+/// fields are added; the front-ends differ only in how they present the result.
 public enum PreviewContentBuilder {
     private static let logger = Logger(subsystem: "com.stianlars1.dotViewer", category: "PreviewContent")
     private static let routeLogger = Logger(subsystem: "com.stianlars1.dotViewer", category: "QuickLookRouting")
