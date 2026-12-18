@@ -27,9 +27,9 @@ Every branch starts from upstream `main` at
 | `feature/quicklook-viewbased` | `f7a7a6e` | Shared sizing refactor, then the two-extension Quick Look split. |
 | `integration/quicklook-viewbased` | `ada05ff` | The feature branch plus both isolated bug fixes; this is the self-use build. |
 
-The combined development commit remains at `db1c4b2` on
-`fix/quicklook-markdown-controls` for provenance, but it is not the recommended
-review unit.
+The original combined development commit (`db1c4b2`) is retained only in the
+local worktree for provenance. It is deliberately not published as a review
+unit.
 
 ## What differs from upstream
 
